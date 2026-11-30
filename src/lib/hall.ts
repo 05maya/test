@@ -6,6 +6,7 @@ export const HALL_ENTRIES: HallEntry[] = [
   { kicker: "탐구보고서 대회", headline: "금상", name: "김은지" },
   { kicker: "2027", headline: "합격", name: "김범준" },
   { kicker: "단어", headline: "개근", name: "찾는 중" },
+  { kicker: "단어", headline: "11월", name: "김은지" },
 ];
 
 export const HALL_ROTATE_MS = 4000;
