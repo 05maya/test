@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import { HALL_ROTATE_MS, type HallEntry } from "@/lib/hall";
 
+/** 칸 너비(maxW)에 맞게 글자 크기를 줄인다 (한글 한 글자 ≈ 0.95em). */
+const fit = (text: string, maxW: number, base: number, min = 8) =>
+  Math.max(min, Math.min(base, maxW / (Math.max(1, text.length) * 0.95)));
+
 /** 명단을 일정 간격으로 돌린다. 같은 시점에 마운트된 보드는 서로 어긋나지 않는다. */
 function useRotation(n: number, offset = 0) {
   const [tick, setTick] = useState(0);
@@ -39,9 +43,9 @@ export function HallPlaque({ cx, floorY, entries, offset = 0 }: { cx: number; fl
       <rect x={cx - 40} y={top + 12} width="80" height="118" fill="none" stroke="#e8c14a" strokeWidth="1.5" opacity=".6" />
       <path d={`M${cx} ${top + 22}l4 8 9 1-6.5 6 1.5 9-8-4.5-8 4.5 1.5-9-6.5-6 9-1z`} fill="#fff1b0" />
       <g key={idx} className="hall-fade">
-        <text data-hall-field="kicker" x={cx} y={top + 68} textAnchor="middle" fontSize={e.kicker.length > 6 ? 10 : 12} fill="#f2e6c4">{e.kicker}</text>
-        <text data-hall-field="headline" x={cx} y={top + 92} textAnchor="middle" fontSize="22" fontWeight="800" fill="#ffe08a">{e.headline}</text>
-        <text data-hall-field="name" x={cx} y={top + 114} textAnchor="middle" fontSize="17" fontWeight="800" fill="#ffffff">{e.name}</text>
+        <text data-hall-field="kicker" x={cx} y={top + 68} textAnchor="middle" fontSize={fit(e.kicker, 80, 12)} fill="#f2e6c4">{e.kicker}</text>
+        <text data-hall-field="headline" x={cx} y={top + 92} textAnchor="middle" fontSize={fit(e.headline, 80, 22)} fontWeight="800" fill="#ffe08a">{e.headline}</text>
+        <text data-hall-field="name" x={cx} y={top + 114} textAnchor="middle" fontSize={fit(e.name, 80, 17)} fontWeight="800" fill="#ffffff">{e.name}</text>
       </g>
       <Dots cx={cx} y={top + 126} n={entries.length} idx={idx} />
     </g>
@@ -134,9 +138,9 @@ export default function HallRoom({ entries }: { entries: HallEntry[] }) {
         <rect x="322" y="74" width="316" height="238" fill="none" stroke="#e8c14a" strokeWidth="1.5" opacity=".6" />
         <Laurel cx={480} cy={182} R={50} />
         <g key={idx} className="hall-fade">
-          <text data-hall-field="kicker" x={480} y={106} textAnchor="middle" fontSize="20" fill="#f2e6c4" letterSpacing="1">{e.kicker}</text>
-          <text data-hall-field="headline" x={480} y={196} textAnchor="middle" fontSize="40" fontWeight="800" fill="#ffe08a">{e.headline}</text>
-          <text data-hall-field="name" x={480} y={294} textAnchor="middle" fontSize="36" fontWeight="800" fill="#ffffff" letterSpacing="2">{e.name}</text>
+          <text data-hall-field="kicker" x={480} y={106} textAnchor="middle" fontSize={fit(e.kicker, 300, 20)} fill="#f2e6c4" letterSpacing="1">{e.kicker}</text>
+          <text data-hall-field="headline" x={480} y={196} textAnchor="middle" fontSize={fit(e.headline, 82, 40)} fontWeight="800" fill="#ffe08a">{e.headline}</text>
+          <text data-hall-field="name" x={480} y={294} textAnchor="middle" fontSize={fit(e.name, 300, 36)} fontWeight="800" fill="#ffffff" letterSpacing="2">{e.name}</text>
         </g>
         <Dots cx={480} y={311} n={n} idx={idx} onPick={(i) => setTick((t) => t + (i - idx))} />
       </g>

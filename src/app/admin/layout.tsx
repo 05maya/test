@@ -14,6 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link className="btn ghost" href="/admin/resources">학습자료</Link>
           <Link className="btn ghost" href="/admin/notices">공지사항</Link>
           <Link className="btn ghost" href="/admin/consultations">상담</Link>
+          <Link className="btn ghost" href="/admin/hall">명예의 전당</Link>
         </p>
         {children}
       </main>

@@ -2,9 +2,11 @@
 
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { ROOMS } from "@/lib/rooms";
+import { HALL_LIMITS } from "@/lib/hall";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const opt = (f: FormData, k: string) => s(f, k) || null;
@@ -166,4 +168,68 @@ export async function updateConsultation(form: FormData) {
     data: { status, scheduledAt: opt(form, "scheduledAt"), adminNote: opt(form, "adminNote") },
   });
   revalidatePath("/admin/consultations");
+}
+
+// ---- 명예의 전당 ----
+// 결과는 /admin/hall?msg=코드 로 돌려보내 화면에 안내한다.
+const hallDone = (code: string): never => {
+  revalidatePath("/");
+  revalidatePath("/rooms/hall");
+  revalidatePath("/admin/hall");
+  redirect(`/admin/hall?msg=${code}`);
+};
+
+function readHall(form: FormData) {
+  const kicker = s(form, "kicker");
+  const headline = s(form, "headline");
+  const name = s(form, "name");
+  const visible = form.get("visible") === "on";
+  const consent = form.get("consent") === "on";
+  // eslint-disable-next-line no-control-regex
+  const bad = (t: string) => /[\u0000-\u001f\u007f]/.test(t);
+  if (!kicker || !headline || !name) return { err: "empty" as const };
+  if ([kicker, headline, name].some(bad)) return { err: "invalid" as const };
+  if (kicker.length > HALL_LIMITS.kicker) return { err: "long-kicker" as const };
+  if (headline.length > HALL_LIMITS.headline) return { err: "long-headline" as const };
+  if (name.length > HALL_LIMITS.name) return { err: "long-name" as const };
+  // 학생 이름을 공개하려면 보호자 동의 확인이 필요하다.
+  if (visible && !consent) return { err: "needs-consent" as const };
+  return { data: { kicker, headline, name, visible, consent } };
+}
+
+export async function createHallEntry(form: FormData) {
+  await requireAdmin();
+  const r = readHall(form);
+  if (!r.data) return hallDone(r.err);
+  const last = await db.hallEntry.aggregate({ _max: { sortOrder: true } });
+  await db.hallEntry.create({ data: { ...r.data, sortOrder: (last._max.sortOrder ?? 0) + 10 } });
+  return hallDone("created");
+}
+
+export async function updateHallEntry(form: FormData) {
+  await requireAdmin();
+  const id = Number(form.get("id"));
+  const r = readHall(form);
+  if (!r.data) return hallDone(r.err);
+  await db.hallEntry.update({ where: { id }, data: r.data }).catch(() => {});
+  return hallDone("saved");
+}
+
+export async function deleteHallEntry(form: FormData) {
+  await requireAdmin();
+  await db.hallEntry.delete({ where: { id: Number(form.get("id")) } }).catch(() => {});
+  return hallDone("deleted");
+}
+
+export async function moveHallEntry(form: FormData) {
+  await requireAdmin();
+  const id = Number(form.get("id"));
+  const dir = s(form, "dir") === "up" ? -1 : 1;
+  const rows = await db.hallEntry.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { id: true } });
+  const i = rows.findIndex((r) => r.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= rows.length) return hallDone("moved");
+  [rows[i], rows[j]] = [rows[j], rows[i]];
+  await db.$transaction(rows.map((r, k) => db.hallEntry.update({ where: { id: r.id }, data: { sortOrder: (k + 1) * 10 } })));
+  return hallDone("moved");
 }

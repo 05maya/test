@@ -18,7 +18,7 @@ import CounselRoom from "@/components/CounselRoom";
 import InterviewRoom from "@/components/InterviewRoom";
 import HallRoom from "@/components/HallRoom";
 import TeacherChat from "@/components/TeacherChat";
-import { HALL_ENTRIES } from "@/lib/hall";
+import { getHallEntries } from "@/lib/hallDb";
 import { INTERVIEW_FILES } from "@/lib/interview";
 import { COUNSEL_FILES } from "@/lib/counsel";
 import { PLANNER_URL } from "@/lib/study";
@@ -80,6 +80,7 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
   const user = await requireUser();
   if (!canEnter(room, user.role)) redirect("/");
   const classroom = classroomFor(slug);
+  const hallEntries = slug === "hall" ? await getHallEntries() : [];
 
   let content: React.ReactNode;
 
@@ -146,7 +147,7 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
           <section className="card">
             <h3>🏆 명예의 전당 명단</h3>
             <ul>
-              {HALL_ENTRIES.map((e) => (
+              {hallEntries.map((e) => (
                 <li key={`${e.kicker}-${e.name}`}>{e.kicker} {e.headline} · <strong>{e.name}</strong></li>
               ))}
             </ul>
@@ -172,7 +173,7 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
         {slug === "study" && <StudyRoom plannerUrl={PLANNER_URL} />}
         {slug === "counsel" && <CounselRoom files={COUNSEL_FILES} />}
         {slug === "interview" && <InterviewRoom files={INTERVIEW_FILES} />}
-        {slug === "hall" && <HallRoom entries={HALL_ENTRIES} />}
+        {slug === "hall" && <HallRoom entries={hallEntries} />}
         <h1>{room.icon} {room.name}</h1>
         <p className="muted">{room.desc}</p>
         {classroom && (

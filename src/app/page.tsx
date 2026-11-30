@@ -5,6 +5,7 @@ import { noticeAudienceFor, resourcesForStudent } from "@/lib/access";
 import Header from "@/components/Header";
 import AcademyLobby from "@/components/AcademyLobby";
 import DailyMotto from "@/components/DailyMotto";
+import { getHallEntries } from "@/lib/hallDb";
 
 export default async function Lobby() {
   const user = await requireUser();
@@ -40,7 +41,7 @@ export default async function Lobby() {
         <h1>학원 로비</h1>
         <p className="muted">{user.name}님, 환영합니다. 문을 눌러 원하는 공간으로 들어가세요.</p>
 
-        <AcademyLobby role={user.role} />
+        <AcademyLobby role={user.role} hallEntries={await getHallEntries()} />
 
         <div className="grid" style={{ marginTop: 16 }}>
           <section className="card">

@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { HALL_SEED } from "../src/lib/hall";
 
 const db = new PrismaClient();
 const hash = (p: string) => bcrypt.hashSync(p, 10);
@@ -33,6 +34,11 @@ async function main() {
         { title: "EST Virtual Academy 오픈", body: "가상 학원이 문을 열었습니다.", audience: "ALL" },
         { title: "학부모 상담주간 안내", body: "12월 첫째 주는 학부모 상담주간입니다. 상담실에서 신청해 주세요.", audience: "PARENT" },
       ],
+    });
+  }
+  if ((await db.hallEntry.count()) === 0) {
+    await db.hallEntry.createMany({
+      data: HALL_SEED.map((e, i) => ({ ...e, sortOrder: (i + 1) * 10, visible: true, consent: true })),
     });
   }
   void admin; void s2;
