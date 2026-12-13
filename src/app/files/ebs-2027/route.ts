@@ -22,6 +22,8 @@ const CSP = [
 export async function GET() {
   const user = await getUser();
   if (!user) return new Response(null, { status: 302, headers: { Location: "/login" } });
+  // 외부 저작물이 들어 있어 게스트에게는 공개하지 않는다(로그인 필요).
+  if (user.role === "GUEST") return new Response(null, { status: 302, headers: { Location: "/login" } });
   if (!canEnter(roomBySlug("english")!, user.role)) return new Response("접근 권한이 없습니다.", { status: 403 });
 
   const html = await readFile(path.join(process.cwd(), "private", "ebs-2027.html"));

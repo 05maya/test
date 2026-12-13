@@ -74,3 +74,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 .iv-summary { display:grid; grid-template-columns:max-content 1fr; gap:6px 16px; margin:8px 0 12px; }
 .iv-summary dt { color:var(--muted); } .iv-summary dd { margin:0; font-weight:700; }
 .file-card { margin:0; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); word-break:break-all; }
+.guest-bar { background:#fff3cd; color:#5a4310; border-bottom:1px solid #ecd58a; padding:8px 16px; font-size:14px; text-align:center; }
+.guest-bar a { color:#2f4b8f; font-weight:700; }
+@media (prefers-color-scheme: dark) { .guest-bar { background:#3b3420; color:#f2e4b4; border-color:#5b4c20; } .guest-bar a { color:#ffd98a; } }

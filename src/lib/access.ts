@@ -50,6 +50,7 @@ export async function canViewStudent(viewer: UserLike, studentId: number) {
 export function noticeAudienceFor(role: string): string[] {
   if (role === "PARENT") return ["ALL", "PARENT"];
   if (role === "STUDENT") return ["ALL", "STUDENT"];
+  if (role === "GUEST") return ["ALL"];
   return ["ALL", "STUDENT", "PARENT"];
 }
 
@@ -58,3 +59,14 @@ export const SCOPE_LABEL: Record<string, string> = {
   GROUP: "그룹",
   PERSONAL: "개인",
 };
+
+/**
+ * 교실·공간에서 보이는 자료. 학생은 자기에게 해당하는 자료, 게스트는 공통 자료만,
+ * 학부모·교사·관리자는 해당 공간의 전체 자료를 본다.
+ */
+export async function visibleResources(user: UserLike, room: string) {
+  if (user.role === "STUDENT") return resourcesForStudent(user, room);
+  const where = user.role === "GUEST" ? { room, scope: "COMMON" } : { room };
+  const rows = await db.resource.findMany({ where, orderBy: { createdAt: "desc" } });
+  return rows.map((r) => ({ ...r, note: null as string | null }));
+}

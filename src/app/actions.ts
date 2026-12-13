@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { createSession, destroySession, requireUser } from "@/lib/auth";
+import { createGuestSession, createSession, destroySession, requireMember } from "@/lib/auth";
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
   const username = String(form.get("username") ?? "").trim();
@@ -18,13 +18,19 @@ export async function login(_: string | null, form: FormData): Promise<string | 
   redirect("/");
 }
 
+/** 게스트로 둘러보기: 계정 없이 임시 세션만 만든다. */
+export async function enterGuest() {
+  await createGuestSession();
+  redirect("/");
+}
+
 export async function logout() {
   await destroySession();
   redirect("/login");
 }
 
 export async function requestConsultation(form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   const topic = String(form.get("topic") ?? "").trim();
   if (!topic) return;
   // 학부모/학생 본인 명의로만 신청
@@ -41,7 +47,7 @@ export async function requestConsultation(form: FormData) {
 }
 
 export async function cancelConsultation(form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   const id = Number(form.get("id"));
   await db.consultation.updateMany({
     where: { id, userId: user.id, status: "REQUESTED" },

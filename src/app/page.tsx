@@ -21,10 +21,13 @@ export default async function Lobby() {
     const mine = (await resourcesForStudent(user)).filter((r) => r.scope === "PERSONAL").slice(0, 5);
     personal = mine.map((r) => ({ id: `r${r.id}`, text: `나에게 배정된 자료: ${r.title}`, href: `/rooms/${r.room}` }));
   }
-  const confirmed = await db.consultation.findMany({
-    where: { userId: user.id, status: "CONFIRMED" },
-    take: 3,
-  });
+  const confirmed =
+    user.role === "GUEST"
+      ? []
+      : await db.consultation.findMany({
+          where: { userId: user.id, status: "CONFIRMED" },
+          take: 3,
+        });
   personal.push(
     ...confirmed.map((c) => ({
       id: `c${c.id}`,

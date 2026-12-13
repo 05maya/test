@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { canEnter, roomBySlug } from "@/lib/rooms";
-import { childrenOf, noticeAudienceFor, resourcesForStudent } from "@/lib/access";
+import { childrenOf, noticeAudienceFor, resourcesForStudent, visibleResources } from "@/lib/access";
 import { cancelConsultation, requestConsultation } from "@/app/actions";
 import Header from "@/components/Header";
 import ClassroomScene from "@/components/ClassroomScene";
@@ -85,7 +85,16 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
   let content: React.ReactNode;
 
   if (slug === "counsel") {
-    content = <ConsultSection userId={user.id} />;
+    content =
+      user.role === "GUEST" ? (
+        <section className="card">
+          <h3>상담 신청</h3>
+          <p>상담 신청과 내 상담 내역은 로그인 후 이용할 수 있어요.</p>
+          <p><Link className="btn" href="/login">로그인하기</Link></p>
+        </section>
+      ) : (
+        <ConsultSection userId={user.id} />
+      );
   } else if (slug === "parents") {
     const notices = await db.notice.findMany({
       where: { audience: { in: noticeAudienceFor(user.role) } },
@@ -96,7 +105,9 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
     const items =
       user.role === "PARENT"
         ? (await db.resource.findMany({ where: { room: "parents" }, orderBy: { createdAt: "desc" } })).map((r) => ({ ...r, note: null }))
-        : (await resourcesForStudent(user, "parents"));
+        : user.role === "GUEST"
+          ? await visibleResources(user, "parents")
+          : await resourcesForStudent(user, "parents");
     content = (
       <>
         <section className="card">
@@ -133,7 +144,9 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
   } else {
     const items = user.role === "STUDENT"
       ? await resourcesForStudent(user, slug)
-      : (await db.resource.findMany({ where: { room: slug }, orderBy: { createdAt: "desc" } })).map((r) => ({ ...r, note: null }));
+      : user.role === "GUEST"
+        ? await visibleResources(user, slug)
+        : (await db.resource.findMany({ where: { room: slug }, orderBy: { createdAt: "desc" } })).map((r) => ({ ...r, note: null }));
     content = (
       <>
         {slug === "study" && (

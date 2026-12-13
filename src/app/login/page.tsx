@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { login } from "../actions";
+import { enterGuest, login } from "../actions";
 
 export default function LoginPage() {
   const [error, action, pending] = useActionState(login, null);
@@ -18,6 +18,11 @@ export default function LoginPage() {
           {error && <p className="err">{error}</p>}
           <p><button disabled={pending}>{pending ? "입장 중…" : "입장하기"}</button></p>
         </form>
+        <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "12px 0" }} />
+        <form action={enterGuest}>
+          <button className="ghost" style={{ width: "100%" }}>게스트로 둘러보기</button>
+        </form>
+        <p className="muted" style={{ marginBottom: 0 }}>계정 없이 학원 공간을 구경할 수 있어요. 기록은 저장되지 않고 상담 신청 등은 로그인 후 쓸 수 있어요.</p>
       </div>
     </div>
   );
