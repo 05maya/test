@@ -28,7 +28,7 @@ export async function createUser(form: FormData) {
   const username = s(form, "username");
   const password = s(form, "password");
   const role = s(form, "role");
-  if (!username || password.length < 6 || !["STUDENT", "PARENT", "TEACHER", "ADMIN"].includes(role)) return;
+  if (!username || !/^[A-Za-z0-9_.-]{3,30}$/.test(username) || password.length < 6 || !["STUDENT", "PARENT", "TEACHER", "ADMIN"].includes(role)) return;
   if (await db.user.findUnique({ where: { username } })) return;
   await db.user.create({
     data: {
@@ -42,6 +42,35 @@ export async function createUser(form: FormData) {
     },
   });
   revalidatePath("/admin/users");
+}
+
+/**
+ * 학생 계정 일괄 등록. 한 줄에 한 명: 아이디,이름,비밀번호[,학년,학교,수업반]
+ * 아이디는 관리자가 직접 부여한다(영문 소문자·숫자·_ · 3~20자). 결과는 ?msg= 로 알려준다.
+ */
+export async function createStudentsBulk(form: FormData) {
+  await requireAdmin();
+  const lines = String(form.get("lines") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 200);
+  let ok = 0;
+  const bad: string[] = [];
+  const seen = new Set<string>();
+  for (const line of lines) {
+    const [username, name, password, grade, school, classGroup] = line.split(",").map((x) => x.trim());
+    const validId = !!username && /^[a-z0-9_]{3,20}$/.test(username);
+    if (!validId || !name || !password || password.length < 6 || seen.has(username) || (await db.user.findUnique({ where: { username } }))) {
+      bad.push(username || line.slice(0, 12));
+      continue;
+    }
+    seen.add(username);
+    await db.user.create({
+      data: { username, name, role: "STUDENT", grade: grade || null, school: school || null, classGroup: classGroup || null, passwordHash: await bcrypt.hash(password, 10) },
+    });
+    ok++;
+  }
+  revalidatePath("/admin/users");
+  const q = new URLSearchParams({ ok: String(ok) });
+  if (bad.length) q.set("bad", bad.slice(0, 20).join(", "));
+  redirect(`/admin/users?${q}`);
 }
 
 export async function updateUser(form: FormData) {

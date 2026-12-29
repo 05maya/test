@@ -1,13 +1,28 @@
 import { db } from "@/lib/db";
 import { ROLE_LABEL } from "@/lib/auth";
-import { createUser, linkParent, unlinkParent, updateUser } from "../actions";
+import { createStudentsBulk, createUser, linkParent, unlinkParent, updateUser } from "../actions";
 
-export default async function UsersPage() {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ ok?: string; bad?: string }> }) {
+  const sp = await searchParams;
   const users = await db.user.findMany({ orderBy: [{ role: "asc" }, { name: "asc" }], include: { children: { include: { child: true } } } });
   const students = users.filter((u) => u.role === "STUDENT");
   const parents = users.filter((u) => u.role === "PARENT");
   return (
     <>
+      {sp.ok !== undefined && (
+        <p className="card" role="status">
+          학생 {sp.ok}명을 등록했습니다.
+          {sp.bad ? ` 등록하지 못한 항목: ${sp.bad} (아이디 형식·중복·비밀번호 6자 미만을 확인하세요.)` : ""}
+        </p>
+      )}
+      <section className="card">
+        <h3>학생 계정 한꺼번에 등록</h3>
+        <p className="muted">아이디는 관리자가 직접 정해 줍니다. 한 줄에 한 명씩 <code>아이디,이름,초기비밀번호,학년,학교,수업반</code> 순서로 쓰세요(학년·학교·수업반은 생략 가능). 아이디는 영문 소문자·숫자·밑줄 3~20자예요. 비밀번호는 학생에게 직접 전달하고, 처음 로그인한 뒤 바꾸도록 안내하세요.</p>
+        <form action={createStudentsBulk}>
+          <textarea name="lines" rows={5} placeholder={"est001,김민준,초기비번1234,고1,EST고,A반\nest002,이서연,초기비번5678,고2"} required />
+          <p><button>학생 등록</button></p>
+        </form>
+      </section>
       <section className="card">
         <h3>계정 등록</h3>
         <form action={createUser}>

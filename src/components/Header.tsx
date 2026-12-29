@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { logout } from "@/app/actions";
+import PresenceBeat from "./PresenceBeat";
 import { ROLE_LABEL, isGuest, type SessionUser } from "@/lib/auth";
 
 export default function Header({ user }: { user: SessionUser }) {
   const guest = isGuest(user);
   return (
     <>
+    {user.role === "STUDENT" && <PresenceBeat />}
     <header className="top">
       <Link href="/" className="brand">🏫 EST Virtual Academy</Link>
       <nav>

@@ -24,6 +24,7 @@ model User {
   parents       ParentChild[]        @relation("child")
   assignments   ResourceAssignment[]
   consultations Consultation[]
+  presence      Presence?
 }
 
 model ParentChild {
@@ -97,4 +98,12 @@ model HallEntry {
   visible   Boolean  @default(true)
   consent   Boolean  @default(false) // 학부모(보호자) 공개 동의를 확인했는지
   createdAt DateTime @default(now())
+}
+
+// 실시간 현황판: 학생이 지금 어느 공간에 있는지 (하트비트로 갱신, 오래되면 접속 종료로 본다)
+model Presence {
+  userId   Int      @id
+  location String // 로비 "lobby" 또는 교실 slug
+  lastSeen DateTime
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
